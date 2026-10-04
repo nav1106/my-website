@@ -181,9 +181,9 @@ const projects = [
     url: "https://fact-nonfact-classifier.streamlit.app/",
   },
   {
-    title: "Project Two",
-    description: "A short description of your second project — what it does, the tech used, and what makes it interesting.",
-    url: "#",
+    title: "Fiscsal Insight",
+    description: "A GenAI financial decision-learning tool built on AWS PartyRock (Claude via Bedrock) that helps women map their cash flow, assess risk, and build a resilience plan — without ever recommending specific investments.",
+    url: "https://partyrock.aws/u/Navnita/qYPqnaw9L/Fiscal-Insight",
   },
   {
     title: "Project Three",
