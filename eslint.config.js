@@ -18,11 +18,4 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
-  {
-    // Cloudflare Worker + its Node setup script.
-    files: ['spotify-now-playing/**/*.{js,mjs}'],
-    languageOptions: {
-      globals: { ...globals.serviceworker, ...globals.node },
-    },
-  },
 ])
