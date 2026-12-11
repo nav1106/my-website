@@ -1,40 +1,35 @@
 # spotify-now-playing
 
-A small Cloudflare Worker behind the "now playing" pill in the site's hero. It reads your **Last.fm** history, which logs every song you play on Spotify. Everything here is free: no Spotify Premium and no Spotify developer app needed. It returns:
+A small Cloudflare Worker behind the "now playing" pill in the site's hero. It reads your **ListenBrainz** history (a free, non-profit service by MetaBrainz) which records what you play on Spotify. No API key, no Spotify Premium, no Last.fm Pro. It returns:
 
 ```json
-{ "isPlaying": true, "title": "…", "artist": "…", "album": "…", "albumArt": "https://…", "url": "https://www.last.fm/music/…", "playedAt": null }
+{ "isPlaying": true, "title": "…", "artist": "…", "album": "…", "albumArt": "https://…", "url": "https://open.spotify.com/track/…", "playedAt": null }
 ```
 
 When nothing is playing, `isPlaying` is `false` and `playedAt` is the last-played time. Responses are cached at the edge for 15s.
 
 ## One-time setup (about 5 minutes)
 
-1. **Make a free Last.fm account** at https://www.last.fm/join.
+1. **Make a free ListenBrainz account** at https://listenbrainz.org (it signs you in with a free MusicBrainz account).
 
-2. **Connect Spotify to it:** on Last.fm open **Settings → Applications**, find **Spotify scrobbling** and select **Connect**. Play a song on Spotify; within a minute it should show on your Last.fm profile as "Scrobbling now".
+2. **Connect Spotify:** on ListenBrainz open **Settings → Connect services**, and under Spotify choose the option to record your listening. Play a song on Spotify, then check your ListenBrainz profile shows it as "Playing now".
+   - ListenBrainz asks you to reconnect Spotify every 6 months.
 
-3. **Get a free API key:** go to https://www.last.fm/api/account/create.
-   - Application name: anything, for example `my website`.
-   - Leave callback URL and homepage empty.
-   - Copy the **API key**. You don't need the shared secret.
-
-4. **Deploy the worker** (from this folder, `my-website\spotify-now-playing`):
+3. **Deploy the worker** (from this folder, `my-website\spotify-now-playing`):
 
    ```bash
-   npx wrangler secret put LASTFM_API_KEY
-   npx wrangler secret put LASTFM_USER
+   npx wrangler secret put LISTENBRAINZ_USER
    npx wrangler deploy
    ```
 
-   `LASTFM_USER` is your Last.fm username. The worker keeps its URL, `https://spotify-now-playing.<you>.workers.dev`.
+   `LISTENBRAINZ_USER` is your ListenBrainz username. The worker keeps its URL, `https://spotify-now-playing.<you>.workers.dev`.
 
-5. **Point the site at it.** The endpoint is `<worker-url>/now-playing`.
+4. **Point the site at it.** The endpoint is `<worker-url>/now-playing`.
    - Local: create `my-website/.env.local` with
      `VITE_NOW_PLAYING_URL=https://spotify-now-playing.<you>.workers.dev/now-playing`
    - Deploys: add the same value as a GitHub Actions secret named `VITE_NOW_PLAYING_URL`. The Firebase workflows pass it to `npm run build`.
 
-Check it by opening `<worker-url>/now-playing` in a browser. An error like `lastfm 6: User not found` means the username is wrong; `lastfm 10` means the API key is wrong.
+Check it by opening `<worker-url>/now-playing` in a browser. `listenbrainz 404` means the username is wrong; `null` means ListenBrainz has no listens recorded yet.
 
 If you add a custom domain to the site, add it to `ALLOWED_ORIGINS` in `wrangler.toml` and redeploy.
 
