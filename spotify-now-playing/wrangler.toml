@@ -1,0 +1,7 @@
+name = "spotify-now-playing"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Add your custom domain here too if you use one.
+ALLOWED_ORIGINS = "https://navportfolio-18f11.web.app,https://navportfolio-18f11.firebaseapp.com,http://localhost:5173,http://localhost:4173"

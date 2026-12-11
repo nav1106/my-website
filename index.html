@@ -4,7 +4,28 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logo1.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Navnita's Portfolio</title>
+    <meta name="description" content="Navnita Krishnan — ML & GenAI projects, by the koi pond." />
+    <title>Navnita Krishnan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap"
+    />
+    <script>
+      // Set the theme before first paint so there is no flash.
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var theme = saved === "day" || saved === "night"
+            ? saved
+            : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day");
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {
+          document.documentElement.dataset.theme = "night";
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
