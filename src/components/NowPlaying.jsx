@@ -25,7 +25,7 @@ const Equalizer = () => (
   </span>
 );
 
-/** Spotify "now playing" pill. Hidden when no endpoint is configured or it fails. */
+/** "Now playing" pill (Spotify listening, via Last.fm). Hidden when no endpoint is configured or it fails. */
 export default function NowPlaying() {
   const [track, setTrack] = useState(null);
 

@@ -1,63 +1,51 @@
 // Cloudflare Worker: GET /now-playing -> the track Navnita is playing (or last played).
-// Secrets (wrangler secret put): SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REFRESH_TOKEN
+// Reads Last.fm, which logs ("scrobbles") everything played on Spotify. Free; no Spotify Premium needed.
+// Secrets (wrangler secret put): LASTFM_API_KEY, LASTFM_USER
 // Var (wrangler.toml): ALLOWED_ORIGINS, comma-separated.
 
-const TOKEN_URL = "https://accounts.spotify.com/api/token";
-const NOW_URL = "https://api.spotify.com/v1/me/player/currently-playing";
-const RECENT_URL = "https://api.spotify.com/v1/me/player/recently-played?limit=1";
+const API_URL = "https://ws.audioscrobbler.com/2.0/";
 const CACHE_SECONDS = 15;
+// Last.fm returns this grey star image when it has no album art.
+const PLACEHOLDER_ART = "2a96cbd8b46e442fc41c2b86b821562f";
 
-let cachedToken = null; // { value, expiresAt } — lives as long as the isolate
-
-async function accessToken(env) {
-  if (cachedToken && cachedToken.expiresAt > Date.now() + 30_000) return cachedToken.value;
-  const res = await fetch(TOKEN_URL, {
-    method: "POST",
-    headers: {
-      Authorization: "Basic " + btoa(`${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`),
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: env.SPOTIFY_REFRESH_TOKEN }),
-  });
-  if (!res.ok) throw new Error(`token ${res.status}`);
-  const data = await res.json();
-  cachedToken = { value: data.access_token, expiresAt: Date.now() + data.expires_in * 1000 };
-  return cachedToken.value;
-}
-
-function shape(track, isPlaying, playedAt) {
-  if (!track) return null;
-  return {
-    isPlaying,
-    title: track.name,
-    artist: (track.artists || []).map((a) => a.name).join(", "),
-    album: track.album?.name ?? null,
-    albumArt: track.album?.images?.[track.album.images.length > 1 ? 1 : 0]?.url ?? null,
-    url: track.external_urls?.spotify ?? null,
-    playedAt: playedAt ?? null,
-  };
+function albumArt(images) {
+  if (!Array.isArray(images)) return null;
+  const pick =
+    images.find((i) => i.size === "large") || images.find((i) => i.size === "extralarge") || images[images.length - 1];
+  const url = pick?.["#text"];
+  return url && !url.includes(PLACEHOLDER_ART) ? url : null;
 }
 
 async function nowPlaying(env) {
-  const token = await accessToken(env);
-  const auth = { headers: { Authorization: `Bearer ${token}` } };
-
-  const now = await fetch(NOW_URL, auth);
-  if (now.status === 200) {
-    const data = await now.json();
-    // Podcasts/ads come through with item null or a non-track type; fall back to recent.
-    if (data.is_playing && data.item && data.currently_playing_type === "track") {
-      return shape(data.item, true, null);
-    }
-  } else if (now.status !== 204) {
-    throw new Error(`now ${now.status}`);
+  const params = new URLSearchParams({
+    method: "user.getrecenttracks",
+    user: env.LASTFM_USER,
+    api_key: env.LASTFM_API_KEY,
+    format: "json",
+    limit: "1",
+  });
+  const res = await fetch(`${API_URL}?${params}`, { headers: { "User-Agent": "now-playing-worker/1.0" } });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || data.error) {
+    throw new Error(`lastfm ${data?.error ?? res.status}${data?.message ? `: ${data.message}` : ""}`);
   }
 
-  const recent = await fetch(RECENT_URL, auth);
-  if (!recent.ok) throw new Error(`recent ${recent.status}`);
-  const data = await recent.json();
-  const item = data.items?.[0];
-  return item ? shape(item.track, false, item.played_at) : null;
+  // With a song playing, Last.fm can return 2 tracks (now playing + last scrobble); the first is the newest.
+  const raw = data.recenttracks?.track;
+  const track = Array.isArray(raw) ? raw[0] : raw;
+  if (!track) return null;
+
+  const isPlaying = track["@attr"]?.nowplaying === "true";
+  const uts = Number(track.date?.uts);
+  return {
+    isPlaying,
+    title: track.name,
+    artist: track.artist?.["#text"] ?? track.artist?.name ?? "",
+    album: track.album?.["#text"] || null,
+    albumArt: albumArt(track.image),
+    url: track.url ?? null,
+    playedAt: !isPlaying && uts ? new Date(uts * 1000).toISOString() : null,
+  };
 }
 
 function corsHeaders(request, env) {
@@ -81,7 +69,7 @@ export default {
       return new Response("Not found", { status: 404, headers: cors });
     }
 
-    // Edge cache shared by all visitors so traffic never hammers Spotify.
+    // Edge cache shared by all visitors so traffic never hammers Last.fm.
     const cache = caches.default;
     const cacheKey = new Request(url.origin + url.pathname, { method: "GET" });
     let cached = await cache.match(cacheKey);
