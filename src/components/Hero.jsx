@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "motion/react";
 import Pond from "../pond/Pond.jsx";
-import NowPlaying from "./NowPlaying.jsx";
 import { GithubIcon, LinkedinIcon, MailIcon } from "./icons.jsx";
 import { socialLinks } from "../data/profile.js";
 import "./Hero.css";
@@ -82,8 +81,6 @@ export default function Hero({ theme, reducedMotion }) {
               </motion.li>
             ))}
           </motion.ul>
-
-          <NowPlaying />
         </motion.div>
       </div>
 
